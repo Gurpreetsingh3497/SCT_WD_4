@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>To-Do App</title>
+  <style>
+    /* ── Reset & Base ── */
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{min-height:100vh;font-family:'Segoe UI',system-ui,sans-serif;
+      background:linear-gradient(135deg,#1a1a2e,#16213e,#0f3460);
+      display:flex;justify-content:center;padding:2rem 1rem}
+    .container{width:min(100%,580px)}
+
+    /* ── Title ── */
+    h1 {
+  background: linear-gradient(90deg, #e94560, #53d8fb);
+  background-clip: text;
+  color: transparent;
+    }
+    /* ── Stats ── */
+    .stats{display:flex;gap:.6rem;margin-bottom:1.2rem}
+    .stat{flex:1;text-align:center;padding:.6rem .4rem;border-radius:12px;color:#fff;
+      background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12)}
+    .stat .num{font-size:1.5rem;font-weight:700}
+    .stat .lbl{font-size:.65rem;text-transform:uppercase;letter-spacing:1px;opacity:.5}
+    .stat.total .num{color:#53d8fb} .stat.done .num{color:#4ade80} .stat.pend .num{color:#f97316}
+
+    /* ── Input Card ── */
+    .card{background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.13);
+      border-radius:16px;padding:1.2rem;margin-bottom:1.2rem}
+    .row{display:flex;gap:.6rem;margin-bottom:.7rem}
+    input[type=text]{flex:1;padding:.65rem .9rem;border-radius:10px;font-size:.95rem;
+      border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.08);
+      color:#fff;outline:none;transition:border-color .2s}
+    input[type=text]::placeholder{opacity:.4}
+    input[type=text]:focus{border-color:#53d8fb}
+    input[type=date],input[type=time]{flex:1;padding:.6rem .8rem;border-radius:10px;
+      border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.08);
+      color:#fff;font-size:.88rem;outline:none;color-scheme:dark;transition:border-color .2s}
+    input[type=date]:focus,input[type=time]:focus{border-color:#53d8fb}
+
+    /* ── Buttons ── */
+    .btn{padding:.65rem 1.1rem;border:none;border-radius:10px;font-size:.9rem;
+      font-weight:600;cursor:pointer;transition:opacity .2s,transform .15s}
+    .btn:hover{opacity:.85;transform:translateY(-1px)} .btn:active{transform:translateY(0)}
+    .btn-add{background:linear-gradient(135deg,#e94560,#c2185b);color:#fff}
+    .btn-clear{width:100%;margin-top:.8rem;color:#fff;
+      background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15)}
+    .btn-clear:hover{background:rgba(233,69,96,0.25);border-color:#e94560}
+    #error{color:#f87171;font-size:.82rem;margin-top:.4rem;min-height:1rem}
+
+    /* ── Task Items ── */
+    @keyframes slideIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+    #list{display:flex;flex-direction:column;gap:.7rem}
+    .task{display:flex;align-items:flex-start;gap:.7rem;padding:.9rem 1rem;border-radius:14px;
+      background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);
+      transition:background .2s;animation:slideIn .22s ease both}
+    .task:hover{background:rgba(255,255,255,0.11)}
+    .task.done{border-color:rgba(74,222,128,0.3)}
+    .task input[type=checkbox]{width:18px;height:18px;accent-color:#4ade80;cursor:pointer;flex-shrink:0;margin-top:3px}
+    .task-body{flex:1;min-width:0}
+    .task-title{font-size:.95rem;color:#fff;word-break:break-word;transition:color .2s}
+    .task.done .task-title{text-decoration:line-through;color:rgba(255,255,255,0.35)}
+    .task-dt{font-size:.72rem;color:rgba(255,255,255,0.38);margin-top:.2rem}
+    .edit-inp{display:none;width:100%;background:rgba(255,255,255,0.1);border:1px solid #53d8fb;
+      border-radius:8px;color:#fff;font-size:.92rem;padding:.3rem .6rem;outline:none}
+    .actions{display:flex;gap:.4rem;flex-shrink:0}
+    .ibtn{background:none;border:none;cursor:pointer;font-size:1rem;padding:.3rem;border-radius:6px;transition:background .2s,transform .15s}
+    .ibtn:hover{background:rgba(255,255,255,0.12);transform:scale(1.15)}
+    #empty{text-align:center;color:rgba(255,255,255,0.3);font-size:.9rem;padding:2rem 0;display:none}
+
+    /* ── Mobile ── */
+    @media(max-width:420px){h1{font-size:1.5rem}.row{flex-direction:column}.btn-add{width:100%}}
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>✅ MY TASKS</h1>
+
+  <!-- Task counters -->
+  <div class="stats">
+    <div class="stat total"><div class="num" id="c-total">0</div><div class="lbl">Total</div></div>
+    <div class="stat done"> <div class="num" id="c-done">0</div><div class="lbl">Done</div></div>
+    <div class="stat pend"> <div class="num" id="c-pend">0</div><div class="lbl">Pending</div></div>
+  </div>
+
+  <!-- Input area -->
+  <div class="card">
+    <div class="row">
+      <input type="text" id="inp" placeholder="Add a new task…" maxlength="120"/>
+      <button class="btn btn-add" onclick="addTask()">Add</button>
+    </div>
+    <div class="row">
+      <input type="date" id="dt"/>
+      <input type="time" id="tm"/>
+    </div>
+    <div id="error"></div>
+    <button class="btn btn-clear" onclick="clearAll()">🗑 Clear All Tasks</button>
+  </div>
+
+  <!-- Task list -->
+  <div id="list"></div>
+  <div id="empty">No tasks yet — add one above!</div>
+</div>
+
+<script>
+  /* ── State from localStorage ── */
+  let tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+
+  /* ── Save to localStorage and re-render ── */
+  function save() { localStorage.setItem('tasks', JSON.stringify(tasks)); render(); }
+
+  /* ── Add new task with validation ── */
+  function addTask() {
+    const title = document.getElementById('inp').value.trim();
+    const err   = document.getElementById('error');
+    if (!title) { err.textContent = '⚠ Task title cannot be empty.'; return; }
+    err.textContent = '';
+    tasks.push({ id: Date.now(), title,
+      date: document.getElementById('dt').value,
+      time: document.getElementById('tm').value, done: false });
+    ['inp','dt','tm'].forEach(id => document.getElementById(id).value = '');
+    save();
+  }
+
+  /* ── Toggle complete ── */
+  function toggleDone(id) { const t=tasks.find(t=>t.id===id); if(t){t.done=!t.done;save();} }
+
+  /* ── Delete task ── */
+  function deleteTask(id) { tasks=tasks.filter(t=>t.id!==id); save(); }
+
+  /* ── Start inline edit ── */
+  function startEdit(id) {
+    const t=tasks.find(t=>t.id===id);
+    document.getElementById('sp-'+id).style.display='none';
+    const inp=document.getElementById('ei-'+id);
+    inp.style.display='block'; inp.value=t.title; inp.focus();
+  }
+
+  /* ── Save inline edit on blur or Enter ── */
+  function saveEdit(id, val) {
+    const v=val.trim(); if(!v) return;
+    const t=tasks.find(t=>t.id===id); if(t){t.title=v;save();}
+  }
+
+  /* ── Clear all tasks ── */
+  function clearAll() { if(tasks.length && confirm('Remove all tasks?')){tasks=[];save();} }
+
+  /* ── Format date & time for display ── */
+  function fmtDT(d,t) {
+    if(!d&&!t) return '';
+    const ds=d?new Date(d+'T00:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'';
+    return [ds,t].filter(Boolean).join(' · ');
+  }
+
+  /* ── Sanitize output to prevent XSS ── */
+  function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+  /* ── Render tasks and update counters ── */
+  function render() {
+    const done=tasks.filter(t=>t.done).length;
+    document.getElementById('c-total').textContent=tasks.length;
+    document.getElementById('c-done').textContent=done;
+    document.getElementById('c-pend').textContent=tasks.length-done;
+    document.getElementById('empty').style.display=tasks.length?'none':'block';
+    document.getElementById('list').innerHTML=tasks.map(t=>`
+      <div class="task ${t.done?'done':''}">
+        <input type="checkbox" ${t.done?'checked':''} onchange="toggleDone(${t.id})"/>
+        <div class="task-body">
+          <div class="task-title" id="sp-${t.id}">${esc(t.title)}</div>
+          <input class="edit-inp" id="ei-${t.id}"
+            onblur="saveEdit(${t.id},this.value)"
+            onkeydown="if(event.key==='Enter')this.blur()"/>
+          ${fmtDT(t.date,t.time)?`<div class="task-dt">📅 ${fmtDT(t.date,t.time)}</div>`:''}
+        </div>
+        <div class="actions">
+          <button class="ibtn" onclick="startEdit(${t.id})" title="Edit">✏️</button>
+          <button class="ibtn" onclick="deleteTask(${t.id})" title="Delete">🗑️</button>
+        </div>
+      </div>`).join('');
+  }
+
+  /* ── Enter key shortcut to add task ── */
+  document.getElementById('inp').addEventListener('keydown', e=>{ if(e.key==='Enter') addTask(); });
+
+  /* ── Initial render on page load ── */
+  render();
+</script>
+</body>
+</html>
